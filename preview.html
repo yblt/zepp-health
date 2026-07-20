@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>足健手环 - 网页预览</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: #1a1a2e; display: flex; justify-content: center; align-items: center; min-height: 100vh; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+.watch {
+  width: 320px; height: 390px; background: #0d0d0d; border-radius: 40px;
+  border: 6px solid #333; padding: 20px 0; position: relative;
+  box-shadow: 0 0 40px rgba(0,0,0,.6), inset 0 0 20px rgba(0,0,0,.3);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.watch::before {
+  content: ''; position: absolute; top: -8px; right: 30px; width: 40px; height: 6px;
+  background: #444; border-radius: 3px;
+}
+.screen {
+  flex: 1; display: flex; flex-direction: column; padding: 0 16px; position: relative;
+  color: #fff; overflow: hidden; touch-action: pan-y;
+}
+/* 页面切换 */
+.page { display: none; flex: 1; flex-direction: column; }
+.page.active { display: flex; }
+/* 问卷页 */
+.q-title { text-align: center; font-size: 16px; font-weight: bold; margin-top: 12px; }
+.q-sub { text-align: center; font-size: 11px; color: #888; margin: 4px 0 10px; }
+.q-age-row { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 8px 0; }
+.q-btn { width: 44px; height: 44px; border-radius: 50%; background: #333; color: #fff; border: none; font-size: 22px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.q-btn:active { background: #555; }
+.q-age { font-size: 32px; color: #ffcc00; font-weight: bold; min-width: 50px; text-align: center; }
+.q-confirm { width: 100%; height: 44px; border-radius: 22px; background: #fc6950; color: #fff; border: none; font-size: 16px; cursor: pointer; margin: 10px 0 6px; }
+.q-confirm:active { background: #feb4a8; }
+.q-disclaimer { font-size: 10px; color: #666; text-align: center; line-height: 1.6; margin-top: 6px; padding: 0 4px; }
+/* 训练页 */
+.w-header { text-align: center; font-size: 11px; color: #888; margin-top: 8px; }
+.w-hint { text-align: center; font-size: 12px; color: #aaa; margin: 4px 0 8px; line-height: 1.5; padding: 0 20px; }
+.w-name { text-align: center; font-size: 22px; font-weight: bold; color: #fff; margin: 4px 0; }
+.w-sets { text-align: center; font-size: 34px; font-weight: bold; color: #ffcc00; margin: 6px 0; }
+.w-hr-row { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 6px 0; }
+.w-hr-dot { width: 10px; height: 10px; border-radius: 50%; background: #00ff00; }
+.w-hr-text { font-size: 16px; color: #00ff00; }
+.w-swipe { text-align: center; color: #888; font-size: 14px; margin-top: 16px; }
+.w-swipe-area { flex: 1; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 16px; }
+.w-swipe-btn { width: 80%; height: 48px; background: #1a1a1a; border: 2px solid #ffcc00; border-radius: 24px; color: #ffcc00; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.w-swipe-btn:active { background: #ffcc00; color: #000; }
+.w-tip { text-align: center; font-size: 10px; color: #555; margin: 4px 0; }
+.w-complete { text-align: center; font-size: 18px; color: #00ff00; font-weight: bold; margin: 4px 0; }
+/* 设置页 */
+.set-title { text-align: center; font-size: 16px; font-weight: bold; margin-top: 10px; }
+.set-label { font-size: 12px; color: #888; margin: 10px 0 4px; }
+.set-text { font-size: 10px; color: #666; line-height: 1.6; margin-bottom: 8px; }
+.set-btn { width: 100%; height: 40px; border-radius: 20px; background: #333; color: #ff6666; border: none; font-size: 14px; cursor: pointer; margin-top: 6px; }
+.set-btn:active { background: #555; }
+.set-about { text-align: center; font-size: 10px; color: #444; margin-top: 20px; line-height: 1.6; }
+/* 导航 */
+.nav { text-align: center; font-size: 10px; color: #444; padding: 6px 0; }
+.nav span { cursor: pointer; }
+.nav span:hover { color: #888; }
+</style>
+</head>
+<body>
+<div class="watch">
+  <div class="screen">
+
+    <!-- 问卷页 -->
+    <div class="page" id="page-questionnaire">
+      <div class="q-title">初次使用设置</div>
+      <div class="q-sub">请输入您的年龄</div>
+      <div class="q-age-row">
+        <button class="q-btn" onclick="changeAge(-1)">−</button>
+        <div class="q-age" id="age-display">30</div>
+        <button class="q-btn" onclick="changeAge(1)">+</button>
+      </div>
+      <button class="q-confirm" onclick="submitQuestionnaire()">确认</button>
+      <div class="q-disclaimer">
+        <b>免责声明</b><br><br>
+        本应用的心率预警功能仅供健身参考，不构成任何医疗建议，不能替代专业医疗诊断。如果您有心脏病史或其他健康问题，请在使用前咨询医生。<br><br>
+        继续使用即代表您同意上述条款。
+      </div>
+    </div>
+
+    <!-- 训练页 -->
+    <div class="page" id="page-workout">
+      <div class="w-header">足健手环</div>
+      <div class="w-hint" id="hint-text">收紧肩胛，肘部与身体呈75度</div>
+      <div class="w-name" id="workout-name">卧推</div>
+      <div class="w-sets" id="set-display">0/5</div>
+      <div class="w-hr-row">
+        <div class="w-hr-dot" id="hr-dot"></div>
+        <div class="w-hr-text" id="hr-text">心率: --</div>
+      </div>
+      <div class="w-complete" id="complete-text" style="display:none;">✓ 完成！</div>
+      <div class="w-swipe-area">
+        <button class="w-swipe-btn" onclick="recordSet()">↑ 上划打勾 ✓</button>
+      </div>
+      <div class="w-tip">⬅ 左滑设置 | 长按切换动作</div>
+    </div>
+
+    <!-- 设置页 -->
+    <div class="page" id="page-settings">
+      <div class="set-title">设置</div>
+      <div class="set-label">免责声明</div>
+      <div class="set-text">本应用的心率预警功能仅供健身参考，不构成任何医疗建议，不能替代专业医疗诊断。使用本应用所产生的任何后果由用户自行承担。</div>
+      <div class="set-label">赞赏支持</div>
+      <div class="set-text">如果您觉得此应用有帮助，欢迎赞助支持后续开发。</div>
+      <button class="set-btn" onclick="resetData()">重置所有数据</button>
+      <div class="set-about">足健手环 v1.0.0<br>Zepp OS 4.0</div>
+    </div>
+
+    <div class="nav">
+      <span onclick="showPage('questionnaire')">问卷</span> |
+      <span onclick="showPage('workout')">训练</span> |
+      <span onclick="showPage('settings')">设置</span>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const PRESET_WORKOUTS = [
+  { name: '卧推', hint: '收紧肩胛，肘部与身体呈75度' },
+  { name: '深蹲', hint: '保持背部挺直，膝盖与脚尖方向一致' },
+  { name: '硬拉', hint: '杠铃贴近身体，臀部发力' },
+  { name: '推举', hint: '核心收紧，不要过度后仰' },
+  { name: '引体向上', hint: '肩胛下沉，想象把杠拉向胸口' }
+];
+
+let age = 30;
+let currentWorkout = 0;
+let currentSets = 0;
+const targetSets = 5;
+let hrSimInterval = null;
+
+function calcHRmax(a) { return Math.round(208 - 0.7 * a); }
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const page = document.getElementById('page-' + name);
+  if (page) page.classList.add('active');
+  if (name === 'workout') startHRSim();
+  else stopHRSim();
+}
+
+function changeAge(delta) {
+  age = Math.max(18, Math.min(80, age + delta));
+  document.getElementById('age-display').textContent = age;
+}
+
+function submitQuestionnaire() {
+  const hrMax = calcHRmax(age);
+  console.log('年龄:', age, '最大心率:', hrMax);
+  window._hrMax = hrMax;
+  showPage('workout');
+}
+
+function recordSet() {
+  currentSets++;
+  document.getElementById('set-display').textContent = currentSets + '/' + targetSets;
+  // 振动反馈（视觉）
+  document.getElementById('set-display').style.transform = 'scale(1.2)';
+  setTimeout(() => document.getElementById('set-display').style.transform = 'scale(1)', 150);
+
+  if (currentSets >= targetSets) {
+    document.getElementById('complete-text').style.display = 'block';
+    document.getElementById('set-display').style.color = '#00ff00';
+    setTimeout(() => {
+      currentSets = 0;
+      document.getElementById('set-display').textContent = '0/' + targetSets;
+      document.getElementById('set-display').style.color = '#ffcc00';
+      document.getElementById('complete-text').style.display = 'none';
+    }, 2000);
+  }
+}
+
+function changeWorkout() {
+  currentWorkout = (currentWorkout + 1) % PRESET_WORKOUTS.length;
+  const wo = PRESET_WORKOUTS[currentWorkout];
+  currentSets = 0;
+  document.getElementById('workout-name').textContent = wo.name;
+  document.getElementById('hint-text').textContent = wo.hint;
+  document.getElementById('set-display').textContent = '0/' + targetSets;
+  document.getElementById('set-display').style.color = '#ffcc00';
+  document.getElementById('complete-text').style.display = 'none';
+}
+
+function startHRSim() {
+  stopHRSim();
+  const hrMax = window._hrMax || 150;
+  hrSimInterval = setInterval(() => {
+    const base = 80 + Math.floor(Math.random() * 60);
+    const hr = Math.min(200, base);
+    const ratio = hr / hrMax;
+    let color, dotColor;
+    if (ratio >= 0.95) { color = '#ff0000'; dotColor = '#ff0000'; }
+    else if (ratio >= 0.90) { color = '#ffaa00'; dotColor = '#ffaa00'; }
+    else { color = '#00ff00'; dotColor = '#00ff00'; }
+    document.getElementById('hr-text').textContent = '心率: ' + hr;
+    document.getElementById('hr-text').style.color = color;
+    document.getElementById('hr-dot').style.background = dotColor;
+  }, 2000);
+}
+
+function stopHRSim() {
+  if (hrSimInterval) { clearInterval(hrSimInterval); hrSimInterval = null; }
+}
+
+function resetData() {
+  age = 30;
+  currentSets = 0;
+  currentWorkout = 0;
+  document.getElementById('age-display').textContent = '30';
+  document.getElementById('workout-name').textContent = PRESET_WORKOUTS[0].name;
+  document.getElementById('hint-text').textContent = PRESET_WORKOUTS[0].hint;
+  document.getElementById('set-display').textContent = '0/5';
+  document.getElementById('set-display').style.color = '#ffcc00';
+  document.getElementById('complete-text').style.display = 'none';
+  showPage('questionnaire');
+}
+
+// 键盘操作
+document.addEventListener('keydown', (e) => {
+  const page = document.querySelector('.page.active');
+  if (!page) return;
+
+  if (page.id === 'page-workout') {
+    if (e.key === 'ArrowUp') { e.preventDefault(); recordSet(); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); showPage('settings'); }
+    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); changeWorkout(); }
+  }
+  if (page.id === 'page-settings') {
+    if (e.key === 'ArrowRight') { e.preventDefault(); showPage('workout'); }
+  }
+  if (page.id === 'page-questionnaire') {
+    if (e.key === 'ArrowUp') { e.preventDefault(); changeAge(1); }
+    if (e.key === 'ArrowDown') { e.preventDefault(); changeAge(-1); }
+    if (e.key === 'Enter') { e.preventDefault(); submitQuestionnaire(); }
+  }
+});
+
+// 默认显示问卷
+showPage('questionnaire');
+</script>
+</body>
+</html>
